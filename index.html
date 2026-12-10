@@ -152,7 +152,12 @@ const $=id=>document.getElementById(id);
 const C=()=>cfg[mode];
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let ac=null;
-function gong(kind){ if(!sound)return; try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
+    const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
+['touchend','click','pointerup','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running'){try{ac.resume()}catch(e){}}});
+function gong(kind){ if(!sound)return; try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
   const notes=kind==='start'?[[784,0],[1046,.18]]:kind==='warn'?[[660,0]]:kind==='end'?[[523,0],[659,.2],[784,.4],[1046,.6]]:[[392,0],[392,.35]];
   notes.forEach(([f,t])=>{const o=ac.createOscillator(),g=ac.createGain(),o2=ac.createOscillator();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.01;
     const t0=ac.currentTime+t;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.5,t0+.01);g.gain.exponentialRampToValueAtTime(.001,t0+1.6);
